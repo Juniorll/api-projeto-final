@@ -1,0 +1,6 @@
+{
+  "name": "API Node.js · SENAI",
+  "image": "mcr.microsoft.com/devcontainers/javascript-node:24",
+  "forwardPorts": [3333],
+  "customizations": { "vscode": { "extensions": [] } }
+}

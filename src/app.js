@@ -1,9 +1,8 @@
 // app.js: monta a aplicação Express (middlewares e rotas).
 import express from 'express';
 import chamadosRoutes from './routes/chamadosRoutes.js';
-import { ErroApi } from './erros.js';
 import categoriasRoutes from './routes/categoriasRoutes.js';
-
+import { ErroApi } from './erros.js';
 
 const app = express();
 
@@ -16,9 +15,11 @@ app.get('/health', (req, res) => {
 
 app.get('/', (req, res) => {
   res.json({
-    nome: 'API Help Desk TechNova',
-    versao: '0.2.0',
+    nome: 'API Help Desk Corporativo',
+    versao: '0.4.0',
     rotas: [
+      'GET /api/categorias',
+      'POST /api/categorias',
       'GET /api/chamados',
       'GET /api/chamados/:id',
       'POST /api/chamados',
@@ -28,11 +29,10 @@ app.get('/', (req, res) => {
   });
 });
 
-// Todas as rotas de chamados começam com /api/chamados
-app.use('/api/chamados', chamadosRoutes);
 app.use('/api/categorias', categoriasRoutes);
+app.use('/api/chamados', chamadosRoutes);
 
-// Qualquer rota que não existe: 404 em JSON
+// Rota que não existe: 404 no mesmo formato dos outros erros
 app.use((req, res) => {
   res.status(404).json({ erro: `Rota ${req.method} ${req.path} não existe` });
 });

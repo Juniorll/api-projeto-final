@@ -1,7 +1,7 @@
 {
   "name": "api-projeto-final",
-  "version": "1.0.0",
-  "description": "> Sistema de biblioteca. O sistema irá ajudar os leitores a controlarem seus livros.",
+  "version": "0.4.0",
+  "description": "> API Help Desk: chamados de suporte organizados por categoria.",
   "main": "index.js",
   "scripts": {
     "dev": "node --watch --env-file=.env src/server.js",
