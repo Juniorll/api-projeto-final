@@ -1,10 +1,10 @@
 import { Router } from 'express';
-import { excluir, atualizar, criar, listarChamados, buscarChamadoPorId } from '../controllers/chamadosController.js';
+import { listar, buscarPorId, criar, atualizar, excluir } from '../controllers/chamadosController.js';
 
 const router = Router();
 
-router.get('/', listarChamados);
-router.get('/:id', buscarChamadoPorId);
+router.get('/', listar);
+router.get('/:id', buscarPorId);
 router.post('/', criar);
 router.put('/:id', atualizar);
 router.delete('/:id', excluir);

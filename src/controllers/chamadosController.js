@@ -1,67 +1,64 @@
-// Controller: as regras de cada operação de chamados. Os dados vêm do banco (Prisma).
+// Controller de chamados: agora com validação, erros padronizados e a categoria junto.
 import { prisma } from '../lib/prisma.js';
+import { ErroApi } from '../erros.js';
+import { validarChamado, lerId } from '../validacao/chamadoValidacao.js';
+
+// traz os dados da categoria junto com cada item
+const incluir = { categoria: true };
+
+async function buscarOuFalhar(id) {
+  const chamado = await prisma.chamado.findUnique({ where: { id }, include: incluir });
+  if (!chamado) {
+    throw new ErroApi(404, 'Chamado não encontrado');
+  }
+  return chamado;
+}
+
+async function conferirCategoria(categoriaId) {
+  if (categoriaId === undefined) return;
+  const categoria = await prisma.categoria.findUnique({ where: { id: categoriaId } });
+  if (!categoria) {
+    throw new ErroApi(400, 'Dados inválidos', ['categoriaId não existe']);
+  }
+}
 
 // GET /api/chamados
-export async function listarChamados(req, res) {
-  const chamados = await prisma.chamado.findMany({ orderBy: { id: 'asc' } });
+export async function listar(req, res) {
+  const chamados = await prisma.chamado.findMany({ include: incluir, orderBy: { id: 'asc' } });
   res.json(chamados);
 }
 
 // GET /api/chamados/:id
-export async function buscarChamadoPorId(req, res) {
-  const id = Number(req.params.id);
-  if (!Number.isInteger(id)) {
-    return res.status(400).json({ erro: 'O id precisa ser um número' });
-  }
-  const chamado = await prisma.chamado.findUnique({ where: { id } });
-  if (!chamado) {
-    return res.status(404).json({ erro: 'Chamado não encontrado' });
-  }
+export async function buscarPorId(req, res) {
+  const chamado = await buscarOuFalhar(lerId(req.params.id));
   res.json(chamado);
 }
 
 // POST /api/chamados
 export async function criar(req, res) {
-  // req.body vem vazio (undefined) se o cliente não enviar JSON; ?? {} evita o erro
-  const { titulo, descricao, prioridade, status, categoriaId } = req.body ?? {};
-  if (!titulo) {
-    return res.status(400).json({ erro: 'O campo titulo é obrigatório' });
-  }
-  if (!categoriaId) {
-    return res.status(400).json({ erro: 'O campo categoriaId é obrigatório' });
-  }
-  const categoria = await prisma.categoria.findUnique({ where: { id: Number(categoriaId) } });
-  if (!categoria) {
-    return res.status(400).json({ erro: 'categoriaId não existe' });
-  }
-  // campos que não chegaram ficam undefined: o banco usa o valor padrão ou deixa vazio
+  const dados = req.body ?? {};
+  validarChamado(dados);
+  await conferirCategoria(dados.categoriaId);
   const novo = await prisma.chamado.create({
     data: {
-      titulo,
-      descricao,
-      prioridade,
-      status,
-      categoriaId: categoria.id,
+      titulo: dados.titulo,
+      descricao: dados.descricao,
+      prioridade: dados.prioridade,
+      status: dados.status,
+      categoriaId: dados.categoriaId,
     },
+    include: incluir,
   });
   res.status(201).json(novo);
 }
 
 // PUT /api/chamados/:id
 export async function atualizar(req, res) {
-  const id = Number(req.params.id);
-  if (!Number.isInteger(id)) {
-    return res.status(400).json({ erro: 'O id precisa ser um número' });
-  }
-  const existe = await prisma.chamado.findUnique({ where: { id } });
-  if (!existe) {
-    return res.status(404).json({ erro: 'Chamado não encontrado' });
-  }
+  const id = lerId(req.params.id);
+  await buscarOuFalhar(id);
   const dados = req.body ?? {};
-  if (dados.titulo === '') {
-    return res.status(400).json({ erro: 'O campo titulo não pode ficar vazio' });
-  }
-  // campos que não chegaram ficam undefined, e o Prisma não os altera
+  validarChamado(dados, true);
+  await conferirCategoria(dados.categoriaId);
   const atualizado = await prisma.chamado.update({
     where: { id },
     data: {
@@ -69,21 +66,31 @@ export async function atualizar(req, res) {
       descricao: dados.descricao,
       prioridade: dados.prioridade,
       status: dados.status,
+      categoriaId: dados.categoriaId,
     },
+    include: incluir,
   });
   res.json(atualizado);
 }
 
 // DELETE /api/chamados/:id
 export async function excluir(req, res) {
-  const id = Number(req.params.id);
-  if (!Number.isInteger(id)) {
-    return res.status(400).json({ erro: 'O id precisa ser um número' });
-  }
-  const existe = await prisma.chamado.findUnique({ where: { id } });
-  if (!existe) {
-    return res.status(404).json({ erro: 'Chamado não encontrado' });
-  }
+  const id = lerId(req.params.id);
+  await buscarOuFalhar(id);
   await prisma.chamado.delete({ where: { id } });
   res.status(204).send();
+}
+
+// Extensão opcional · PATCH /api/chamados/:id/status
+const STATUS_VALIDOS = ['aberto', 'em_andamento', 'resolvido', 'fechado'];
+
+export async function alterarStatus(req, res) {
+  const id = lerId(req.params.id);
+  await buscarOuFalhar(id);
+  const { status } = req.body ?? {};
+  if (!STATUS_VALIDOS.includes(status)) {
+    throw new ErroApi(400, 'Dados inválidos', [`status precisa ser: ${STATUS_VALIDOS.join(', ')}`]);
+  }
+  const atualizado = await prisma.chamado.update({ where: { id }, data: { status }, include: incluir });
+  res.json(atualizado);
 }
