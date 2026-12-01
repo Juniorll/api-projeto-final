@@ -45,6 +45,14 @@ export async function listar(req, res) {
   if (req.query.categoriaId) where.categoriaId = lerId(req.query.categoriaId);
   if (req.query.tecnicoId) where.tecnicoId = lerId(req.query.tecnicoId);   // melhoria N: "os que eu atendo"
   if (!ehEquipe(req.usuario)) where.criadoPorId = req.usuario.id;         // melhoria N: solicitante vê só os seus
+  // melhoria S: ?busca=impressora procura no título e na descrição, sem diferenciar maiúsculas
+  if (req.query.busca) {
+    const busca = String(req.query.busca).trim().slice(0, 100);
+    where.OR = [
+      { titulo: { contains: busca, mode: 'insensitive' } },
+      { descricao: { contains: busca, mode: 'insensitive' } },
+    ];
+  }
 
   const consulta = { where, include: incluir, orderBy: { id: 'asc' } };
   if (req.query.pagina || req.query.limite) {
@@ -89,6 +97,11 @@ export async function criar(req, res) {
   res.status(201).json(novo);
 }
 
+// melhoria T: monta o registro do histórico (gravado junto com a alteração, numa transação)
+function registroHistorico(chamadoId, usuarioId, campo, de, para) {
+  return prisma.historico.create({ data: { chamadoId, usuarioId, campo, de, para } });
+}
+
 // PUT /api/chamados/:id
 export async function atualizar(req, res) {
   const id = lerId(req.params.id);
@@ -101,7 +114,7 @@ export async function atualizar(req, res) {
   }
   validarChamado(dados, true);
   await conferirCategoria(dados.categoriaId);
-  const atualizado = await prisma.chamado.update({
+  const alteracao = prisma.chamado.update({
     where: { id },
     data: {
       titulo: dados.titulo,
@@ -112,6 +125,11 @@ export async function atualizar(req, res) {
     },
     include: incluir,
   });
+  // melhoria T: se o status mudou, grava no histórico na mesma transação
+  const mudouStatus = dados.status !== undefined && dados.status !== chamado.status;
+  const [atualizado] = await prisma.$transaction(mudouStatus
+    ? [alteracao, registroHistorico(id, req.usuario.id, 'status', chamado.status, dados.status)]
+    : [alteracao]);
   res.json(atualizado);
 }
 
@@ -129,12 +147,19 @@ const STATUS_VALIDOS = ['aberto', 'em_andamento', 'resolvido', 'fechado'];
 
 export async function alterarStatus(req, res) {
   const id = lerId(req.params.id);
-  await buscarOuFalhar(id);
+  const chamado = await buscarOuFalhar(id);
   const { status } = req.body ?? {};
   if (!STATUS_VALIDOS.includes(status)) {
     throw new ErroApi(400, 'Dados inválidos', [`status precisa ser: ${STATUS_VALIDOS.join(', ')}`]);
   }
-  const atualizado = await prisma.chamado.update({ where: { id }, data: { status }, include: incluir });
+  if (status === chamado.status) {
+    return res.json(chamado); // nada mudou: nada vai para o histórico
+  }
+  // melhoria T: a alteração e o histórico são gravados juntos (ou nenhum dos dois)
+  const [atualizado] = await prisma.$transaction([
+    prisma.chamado.update({ where: { id }, data: { status }, include: incluir }),
+    registroHistorico(id, req.usuario.id, 'status', chamado.status, status),
+  ]);
   res.json(atualizado);
 }
 
@@ -145,13 +170,26 @@ export async function assumir(req, res) {
   if (chamado.status === 'fechado') {
     throw new ErroApi(409, 'Chamado fechado não pode ser assumido');
   }
-  const atualizado = await prisma.chamado.update({
-    where: { id },
-    data: {
-      tecnicoId: req.usuario.id,
-      status: chamado.status === 'aberto' ? 'em_andamento' : chamado.status,
-    },
-    include: incluir,
-  });
+  const novoStatus = chamado.status === 'aberto' ? 'em_andamento' : chamado.status;
+  const operacoes = [
+    prisma.chamado.update({ where: { id }, data: { tecnicoId: req.usuario.id, status: novoStatus }, include: incluir }),
+    registroHistorico(id, req.usuario.id, 'tecnico', chamado.tecnico?.nome ?? null, req.usuario.nome), // melhoria T
+  ];
+  if (novoStatus !== chamado.status) {
+    operacoes.push(registroHistorico(id, req.usuario.id, 'status', chamado.status, novoStatus));
+  }
+  const [atualizado] = await prisma.$transaction(operacoes);
   res.json(atualizado);
+}
+
+// melhoria T · GET /api/chamados/:id/historico: quem mudou o quê, e quando (mais recente primeiro)
+export async function historico(req, res) {
+  const chamado = await buscarOuFalhar(lerId(req.params.id));
+  conferirAcesso(chamado, req.usuario);
+  const registros = await prisma.historico.findMany({
+    where: { chamadoId: chamado.id },
+    orderBy: { id: 'desc' },
+    include: { usuario: { select: { nome: true } } },
+  });
+  res.json(registros);
 }

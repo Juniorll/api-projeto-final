@@ -1,6 +1,6 @@
 {
   "name": "api-projeto-final",
-  "version": "3.0.0",
+  "version": "4.0.0",
   "description": "> API Help Desk: chamados de suporte organizados por categoria.",
   "main": "src/server.js",
   "scripts": {
@@ -24,12 +24,14 @@
   "dependencies": {
     "@prisma/adapter-pg": "^7.10.1",
     "@prisma/client": "^7.10.1",
-    "dotenv": "^18.0.10",
-    "express": "^5.3.0",
-    "pg": "^8.23.1",
     "bcryptjs": "^3.0.3",
     "cors": "^2.8.6",
-    "jsonwebtoken": "^9.0.3"
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0",
+    "express-rate-limit": "^8.7.5",
+    "helmet": "^8.3.0",
+    "jsonwebtoken": "^9.0.3",
+    "pg": "^8.23.1"
   },
   "devDependencies": {
     "prisma": "^7.10.1"

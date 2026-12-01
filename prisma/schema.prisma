@@ -16,6 +16,8 @@ model Usuario {
   chamados  Chamado[] @relation("abertos") // melhoria C: chamados que abriu
   atendimentos Chamado[] @relation("atendidos") // melhoria N: chamados que atende (técnico)
   comentarios  Comentario[] // melhoria N: autor do comentário
+  versaoToken  Int      @default(0) // melhoria R: muda quando a pessoa sai de todos os aparelhos ou troca a senha
+  historico    Historico[] // melhoria T: alterações que fez
 
   @@map("usuarios")
 }
@@ -42,6 +44,7 @@ model Chamado {
   tecnicoId   Int? // melhoria N: técnico responsável
   tecnico     Usuario?  @relation("atendidos", fields: [tecnicoId], references: [id])
   comentarios Comentario[] // melhoria B: recurso do tema
+  historico   Historico[] // melhoria T
 
   @@map("chamados")
 }
@@ -57,4 +60,19 @@ model Comentario {
   criadoEm  DateTime @default(now())
 
   @@map("comentarios")
+}
+
+// melhoria T: histórico de alterações de cada chamado (quem, o quê, quando)
+model Historico {
+  id        Int      @id @default(autoincrement())
+  chamadoId Int
+  chamado   Chamado  @relation(fields: [chamadoId], references: [id], onDelete: Cascade)
+  usuarioId Int?
+  usuario   Usuario? @relation(fields: [usuarioId], references: [id])
+  campo     String   // "status" ou "tecnico"
+  de        String?
+  para      String?
+  criadoEm  DateTime @default(now())
+
+  @@map("historico")
 }

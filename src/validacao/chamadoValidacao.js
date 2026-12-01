@@ -10,9 +10,11 @@ export function validarChamado(dados, parcial = false) {
   const erros = [];
   if (!parcial || dados.titulo !== undefined) {
     if (typeof dados.titulo !== 'string' || dados.titulo.trim() === '') erros.push('titulo é obrigatório e precisa ser um texto');
+    else if (dados.titulo.length > 120) erros.push('titulo pode ter no máximo 120 caracteres'); // melhoria O
   }
   if (dados.descricao !== undefined && dados.descricao !== null) {
     if (typeof dados.descricao !== 'string' || dados.descricao.trim() === '') erros.push('descricao precisa ser um texto');
+    else if (dados.descricao.length > 2000) erros.push('descricao pode ter no máximo 2000 caracteres'); // melhoria O
   }
   if (dados.prioridade !== undefined) {
     if (!PRIORIDADE_VALIDOS.includes(dados.prioridade)) erros.push(`prioridade precisa ser: ${PRIORIDADE_VALIDOS.join(', ')}`);

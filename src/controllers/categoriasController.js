@@ -39,6 +39,9 @@ export async function criar(req, res) {
   if (typeof nome !== 'string' || nome.trim() === '') {
     throw new ErroApi(400, 'Dados inválidos', ['nome é obrigatório e precisa ser um texto']);
   }
+  if (nome.length > 60) {
+    throw new ErroApi(400, 'Dados inválidos', ['nome pode ter no máximo 60 caracteres']); // melhoria O
+  }
   // nome repetido: o banco recusa (@unique) e o app.js responde 409
   const nova = await prisma.categoria.create({ data: { nome: nome.trim() } });
   res.status(201).json(nova);

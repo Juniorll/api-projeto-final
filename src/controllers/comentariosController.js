@@ -31,6 +31,7 @@ export async function criar(req, res) {
   const dados = req.body ?? {};
   const erros = [];
   if (typeof dados.texto !== 'string' || dados.texto.trim() === '') erros.push('texto é obrigatório e precisa ser um texto');
+  else if (dados.texto.length > 1000) erros.push('texto pode ter no máximo 1000 caracteres'); // melhoria O
   if (erros.length > 0) {
     throw new ErroApi(400, 'Dados inválidos', erros);
   }
