@@ -14,11 +14,12 @@ Node.js 24 · Express 5 · PostgreSQL (Neon) · Prisma 7 · bcryptjs · JSON Web
 
 | Tabela | Campos |
 |---|---|
-| usuarios | id, nome, email (único), senhaHash, criadoEm |
+| usuarios | id, nome, email (único), senhaHash, perfil, criadoEm |
 | categorias | id, nome (único) |
-| chamados | id, titulo, descricao, prioridade, status, categoriaId, criadoEm |
+| chamados | id, titulo, descricao, prioridade, status, categoriaId, criadoEm, criadoPorId |
+| comentarios | id, texto, chamadoId, criadoEm |
 
-Cada item de `categorias` tem vários `chamados` (relacionamento 1:N pela chave estrangeira `categoriaId`).
+Cada item de `categorias` tem vários `chamados` (1:N por `categoriaId`). Cada chamado tem vários `comentarios` (1:N por `chamadoId`) e pode ter um dono em `usuarios` (`criadoPorId`).
 
 ## Rotas
 
@@ -28,12 +29,16 @@ Cada item de `categorias` tem vários `chamados` (relacionamento 1:N pela chave 
 | POST | /api/auth/login | não | 200, 400, 401 |
 | GET | /api/auth/me | sim | 200, 401 |
 | GET | /api/categorias | não | 200 |
-| POST | /api/categorias | sim | 201, 400, 401, 409 |
-| GET | /api/chamados | não | 200 |
+| GET | /api/categorias/:id | não | 200, 400, 404 |
+| POST | /api/categorias | admin | 201, 400, 401, 403, 409 |
+| GET | /api/chamados?status=&categoriaId=&pagina=&limite= | não | 200 |
 | GET | /api/chamados/:id | não | 200, 400, 404 |
 | POST | /api/chamados | sim | 201, 400, 401 |
-| PUT | /api/chamados/:id | sim | 200, 400, 401, 404 |
-| DELETE | /api/chamados/:id | sim | 204, 400, 401, 404 |
+| PUT | /api/chamados/:id | dono | 200, 400, 401, 403, 404 |
+| DELETE | /api/chamados/:id | dono | 204, 400, 401, 403, 404 |
+| PATCH | /api/chamados/:id/status | sim | 200, 400, 401, 404 |
+| GET | /api/chamados/:id/comentarios | não | 200, 404 |
+| POST | /api/chamados/:id/comentarios | sim | 201, 400, 401, 404, 409 |
 
 Rotas com login exigem o cabeçalho `Authorization: Bearer <token>`, com o token devolvido pelo login.
 
@@ -48,10 +53,27 @@ Exemplo de cadastro (`POST /api/chamados`):
 }
 ```
 
+## Melhorias desta versão (2.0)
+
+A versão básica, do encontro 6, continua no ramo [`versao-basica`](https://github.com/Juniorll/api-projeto-final/tree/versao-basica). As letras seguem a página "Ir além" do material.
+
+| | Melhoria | O que mudou |
+|---|---|---|
+| A | Filtros e paginação | `?status=`, `?categoriaId=`, `?pagina=` e `?limite=` na lista; total no cabeçalho `X-Total-Count` |
+| B | Comentários | tabela `comentarios`; chamado fechado não recebe comentário (409) |
+| C | Dono do registro | só quem cadastrou altera ou exclui (403) |
+| E | Perfis | `perfil` no usuário e no token; só `admin` cadastra categoria (403) |
+| F | Contagem | a lista de categorias traz `_count.chamados` |
+| G | Categoria com chamados | `GET /api/categorias/:id` |
+
+Para tornar alguém administrador, no SQL Editor do Neon: `UPDATE usuarios SET perfil = 'admin' WHERE email = '...';` e faça login de novo.
+
+No Render, o `npm start` roda `prisma migrate deploy` antes de ligar o servidor: as migrações novas são aplicadas no banco sozinhas a cada deploy.
+
 ## Formato dos erros
 
 Todo erro responde `{ "erro": "mensagem" }`. Erros de dados (400) trazem também `"detalhes": [ ... ]`.
-400 dados inválidos · 401 sem login ou token inválido · 404 não encontrado · 409 valor repetido.
+400 dados inválidos · 401 sem login ou token inválido · 403 sem permissão · 404 não encontrado · 409 valor repetido ou regra do negócio.
 
 ## Como rodar no computador ou no codespace
 

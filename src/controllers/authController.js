@@ -39,7 +39,7 @@ export async function login(req, res) {
     throw new ErroApi(401, 'E-mail ou senha inválidos');
   }
   const token = jwt.sign(
-    { id: usuario.id, nome: usuario.nome },
+    { id: usuario.id, nome: usuario.nome, perfil: usuario.perfil }, // melhoria E: o perfil vai no token
     process.env.JWT_SECRET,
     { expiresIn: '8h' },
   );

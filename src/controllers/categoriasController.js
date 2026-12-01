@@ -1,11 +1,29 @@
-// Controller de categorias (tabela de apoio): listar e cadastrar.
+// Controller de categorias (tabela de apoio): listar (com contagem), buscar uma e cadastrar.
 import { prisma } from '../lib/prisma.js';
 import { ErroApi } from '../erros.js';
+import { lerId } from '../validacao/chamadoValidacao.js';
 
-// GET /api/categorias
+// melhoria F: quantos chamados em cada categoria
+// GET /api/categorias: cada categoria com a quantidade de chamados
 export async function listar(req, res) {
-  const categorias = await prisma.categoria.findMany({ orderBy: { nome: 'asc' } });
+  const categorias = await prisma.categoria.findMany({
+    orderBy: { nome: 'asc' },
+    include: { _count: { select: { chamados: true } } },
+  });
   res.json(categorias);
+}
+
+// melhoria G
+// GET /api/categorias/:id: a categoria com todos os seus chamados
+export async function buscarPorId(req, res) {
+  const categoria = await prisma.categoria.findUnique({
+    where: { id: lerId(req.params.id) },
+    include: { chamados: { orderBy: { id: 'asc' } } },
+  });
+  if (!categoria) {
+    throw new ErroApi(404, 'Categoria não encontrada');
+  }
+  res.json(categoria);
 }
 
 // POST /api/categorias

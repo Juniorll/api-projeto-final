@@ -1,11 +1,11 @@
 {
   "name": "api-projeto-final",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "description": "> API Help Desk: chamados de suporte organizados por categoria.",
   "main": "src/server.js",
   "scripts": {
     "dev": "node --watch --env-file=.env src/server.js",
-    "start": "node src/server.js",
+    "start": "prisma migrate deploy && node src/server.js",
     "seed": "node --env-file=.env prisma/seed.js",
     "segredo": "node -e \"console.log(require('crypto').randomBytes(32).toString('hex'))\""
   },

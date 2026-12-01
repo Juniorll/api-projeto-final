@@ -14,6 +14,13 @@ async function buscarOuFalhar(id) {
   return chamado;
 }
 
+// melhoria C: só quem cadastrou altera ou exclui (chamados antigos, sem dono, ficam livres)
+function conferirDono(chamado, usuario) {
+  if (chamado.criadoPorId !== null && chamado.criadoPorId !== usuario.id) {
+    throw new ErroApi(403, 'Só quem cadastrou pode alterar ou excluir');
+  }
+}
+
 async function conferirCategoria(categoriaId) {
   if (categoriaId === undefined) return;
   const categoria = await prisma.categoria.findUnique({ where: { id: categoriaId } });
@@ -22,9 +29,28 @@ async function conferirCategoria(categoriaId) {
   }
 }
 
-// GET /api/chamados
+// melhoria A: filtros e paginação
+// GET /api/chamados?status=...&categoriaId=...&pagina=1&limite=10
+// Sem nada na URL, continua devolvendo a lista inteira (o front-end não quebra).
 export async function listar(req, res) {
-  const chamados = await prisma.chamado.findMany({ include: incluir, orderBy: { id: 'asc' } });
+  const where = {};
+  if (req.query.status) where.status = req.query.status;
+  if (req.query.categoriaId) where.categoriaId = lerId(req.query.categoriaId);
+
+  const consulta = { where, include: incluir, orderBy: { id: 'asc' } };
+  if (req.query.pagina || req.query.limite) {
+    const pagina = Math.max(1, Number(req.query.pagina) || 1);
+    const limite = Math.min(50, Math.max(1, Number(req.query.limite) || 10));
+    consulta.skip = (pagina - 1) * limite;
+    consulta.take = limite;
+  }
+
+  const [chamados, total] = await Promise.all([
+    prisma.chamado.findMany(consulta),
+    prisma.chamado.count({ where }),
+  ]);
+  // o total vai num cabeçalho, para a resposta continuar sendo uma lista
+  res.set('X-Total-Count', String(total));
   res.json(chamados);
 }
 
@@ -46,6 +72,7 @@ export async function criar(req, res) {
       prioridade: dados.prioridade,
       status: dados.status,
       categoriaId: dados.categoriaId,
+      criadoPorId: req.usuario.id, // melhoria C
     },
     include: incluir,
   });
@@ -55,7 +82,8 @@ export async function criar(req, res) {
 // PUT /api/chamados/:id
 export async function atualizar(req, res) {
   const id = lerId(req.params.id);
-  await buscarOuFalhar(id);
+  const chamado = await buscarOuFalhar(id);
+  conferirDono(chamado, req.usuario); // melhoria C
   const dados = req.body ?? {};
   validarChamado(dados, true);
   await conferirCategoria(dados.categoriaId);
@@ -76,7 +104,8 @@ export async function atualizar(req, res) {
 // DELETE /api/chamados/:id
 export async function excluir(req, res) {
   const id = lerId(req.params.id);
-  await buscarOuFalhar(id);
+  const chamado = await buscarOuFalhar(id);
+  conferirDono(chamado, req.usuario); // melhoria C
   await prisma.chamado.delete({ where: { id } });
   res.status(204).send();
 }

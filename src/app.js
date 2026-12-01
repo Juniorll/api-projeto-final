@@ -4,6 +4,7 @@ import cors from 'cors';
 import authRoutes from './routes/authRoutes.js';
 import categoriasRoutes from './routes/categoriasRoutes.js';
 import chamadosRoutes from './routes/chamadosRoutes.js';
+import comentariosRoutes from './routes/comentariosRoutes.js';
 import { ErroApi } from './erros.js';
 
 const app = express();
@@ -20,24 +21,29 @@ app.get('/health', (req, res) => {
 app.get('/', (req, res) => {
   res.json({
     nome: 'API Help Desk Corporativo',
-    versao: '1.0.0',
+    versao: '2.0.0',
     rotas: [
       'POST /api/auth/cadastro',
       'POST /api/auth/login',
       'GET /api/auth/me',
       'GET /api/categorias',
-      'POST /api/categorias',
-      'GET /api/chamados',
+      'GET /api/categorias/:id',
+      'POST /api/categorias (admin)',
+      'GET /api/chamados?status=&categoriaId=&pagina=&limite=',
       'GET /api/chamados/:id',
       'POST /api/chamados',
       'PUT /api/chamados/:id',
       'DELETE /api/chamados/:id',
+      'PATCH /api/chamados/:id/status',
+      'GET /api/chamados/:id/comentarios',
+      'POST /api/chamados/:id/comentarios',
     ],
   });
 });
 
 app.use('/api/auth', authRoutes);
 app.use('/api/categorias', categoriasRoutes);
+app.use('/api/chamados/:id/comentarios', comentariosRoutes); // melhoria B
 app.use('/api/chamados', chamadosRoutes);
 
 // Rota que não existe: 404 no mesmo formato dos outros erros

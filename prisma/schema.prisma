@@ -11,7 +11,9 @@ model Usuario {
   nome      String
   email     String   @unique
   senhaHash String
+  perfil    String   @default("comum") // melhoria E: perfis
   criadoEm  DateTime @default(now())
+  chamados  Chamado[] // melhoria C: dono do registro
 
   @@map("usuarios")
 }
@@ -33,6 +35,20 @@ model Chamado {
   categoriaId Int
   categoria   Categoria @relation(fields: [categoriaId], references: [id])
   criadoEm    DateTime  @default(now())
+  criadoPorId Int? // melhoria C: dono do registro
+  criadoPor   Usuario?  @relation(fields: [criadoPorId], references: [id])
+  comentarios Comentario[] // melhoria B: recurso do tema
 
   @@map("chamados")
+}
+
+// melhoria B: comentários de cada chamado
+model Comentario {
+  id        Int      @id @default(autoincrement())
+  texto     String
+  chamadoId Int
+  chamado   Chamado  @relation(fields: [chamadoId], references: [id], onDelete: Cascade)
+  criadoEm  DateTime @default(now())
+
+  @@map("comentarios")
 }
