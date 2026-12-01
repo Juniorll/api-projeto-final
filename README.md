@@ -93,7 +93,7 @@ No Render, o `npm start` roda `prisma migrate deploy` antes de ligar o servidor:
 | | Melhoria | O que mudou |
 |---|---|---|
 | O | Proteções básicas | `helmet` (cabeçalhos de segurança), CORS só para `FRONT_URLS`, corpo até 20 KB (413) e tamanho máximo dos textos |
-| P | Limite de tentativas | 10 senhas erradas em 15 minutos bloqueiam o endereço (429); 20 cadastros por hora |
+| P | Limite de tentativas | 10 senhas erradas em 15 minutos bloqueiam aquele e-mail naquele endereço (429), sem afetar os colegas da mesma rede; 100 cadastros por hora por endereço |
 | Q | Senha | trocar a própria (`/api/auth/senha`); o admin define uma provisória (`/api/usuarios/:id/senha`) |
 | R | Sair de todos os aparelhos | `versaoToken` no usuário: trocar a senha ou `sair-de-todos` invalida os tokens antigos. O perfil passa a vir do banco a cada requisição |
 | S | Busca | `?busca=` procura no título e na descrição |
