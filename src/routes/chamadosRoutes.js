@@ -1,15 +1,16 @@
-// Routes de chamados: ler é livre; cadastrar, alterar e excluir exigem login.
+// Routes de chamados. Melhoria N: tudo exige login, e cada perfil pode coisas diferentes.
 import { Router } from 'express';
-import { listar, buscarPorId, criar, atualizar, excluir, alterarStatus } from '../controllers/chamadosController.js';
-import { autenticar } from '../middlewares/autenticar.js';
+import { listar, buscarPorId, criar, atualizar, excluir, alterarStatus, assumir } from '../controllers/chamadosController.js';
+import { autenticar, permitir } from '../middlewares/autenticar.js';
 
 const router = Router();
 
-router.get('/', listar);
-router.get('/:id', buscarPorId);
-router.post('/', autenticar, criar);
-router.put('/:id', autenticar, atualizar);
-router.delete('/:id', autenticar, excluir);
-router.patch('/:id/status', autenticar, alterarStatus); // extensão opcional
+router.get('/', autenticar, listar);           // solicitante: só os seus (no controller)
+router.get('/:id', autenticar, buscarPorId);   // solicitante: só os seus (no controller)
+router.post('/', autenticar, criar);           // qualquer perfil abre chamado
+router.put('/:id', autenticar, atualizar);     // quem abriu, ou o admin (melhoria C)
+router.delete('/:id', autenticar, excluir);    // quem abriu, ou o admin (melhoria C)
+router.patch('/:id/status', autenticar, permitir('tecnico', 'admin'), alterarStatus);
+router.patch('/:id/assumir', autenticar, permitir('tecnico', 'admin'), assumir);
 
 export default router;

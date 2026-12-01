@@ -2,6 +2,7 @@
 import { prisma } from '../lib/prisma.js';
 import { ErroApi } from '../erros.js';
 import { lerId } from '../validacao/chamadoValidacao.js';
+import { ehEquipe } from '../permissoes.js';
 
 // melhoria F: quantos chamados em cada categoria
 // GET /api/categorias: cada categoria com a quantidade de chamados
@@ -18,7 +19,13 @@ export async function listar(req, res) {
 export async function buscarPorId(req, res) {
   const categoria = await prisma.categoria.findUnique({
     where: { id: lerId(req.params.id) },
-    include: { chamados: { orderBy: { id: 'asc' } } },
+    include: {
+      chamados: {
+        // melhoria N: o solicitante só vê os chamados que ele abriu
+        where: ehEquipe(req.usuario) ? {} : { criadoPorId: req.usuario.id },
+        orderBy: { id: 'asc' },
+      },
+    },
   });
   if (!categoria) {
     throw new ErroApi(404, 'Categoria não encontrada');

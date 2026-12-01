@@ -5,7 +5,7 @@ import { autenticar } from '../middlewares/autenticar.js';
 
 const router = Router({ mergeParams: true });
 
-router.get('/', listar);
+router.get('/', autenticar, listar); // melhoria N: exige login
 router.post('/', autenticar, criar);
 
 export default router;

@@ -5,6 +5,7 @@ import authRoutes from './routes/authRoutes.js';
 import categoriasRoutes from './routes/categoriasRoutes.js';
 import chamadosRoutes from './routes/chamadosRoutes.js';
 import comentariosRoutes from './routes/comentariosRoutes.js';
+import usuariosRoutes from './routes/usuariosRoutes.js';
 import { ErroApi } from './erros.js';
 
 const app = express();
@@ -21,7 +22,7 @@ app.get('/health', (req, res) => {
 app.get('/', (req, res) => {
   res.json({
     nome: 'API Help Desk Corporativo',
-    versao: '2.0.0',
+    versao: '3.0.0',
     rotas: [
       'POST /api/auth/cadastro',
       'POST /api/auth/login',
@@ -34,7 +35,10 @@ app.get('/', (req, res) => {
       'POST /api/chamados',
       'PUT /api/chamados/:id',
       'DELETE /api/chamados/:id',
-      'PATCH /api/chamados/:id/status',
+      'PATCH /api/chamados/:id/status (tecnico, admin)',
+      'PATCH /api/chamados/:id/assumir (tecnico, admin)',
+      'GET /api/usuarios (admin)',
+      'PATCH /api/usuarios/:id/perfil (admin)',
       'GET /api/chamados/:id/comentarios',
       'POST /api/chamados/:id/comentarios',
     ],
@@ -43,6 +47,7 @@ app.get('/', (req, res) => {
 
 app.use('/api/auth', authRoutes);
 app.use('/api/categorias', categoriasRoutes);
+app.use('/api/usuarios', usuariosRoutes); // melhoria N
 app.use('/api/chamados/:id/comentarios', comentariosRoutes); // melhoria B
 app.use('/api/chamados', chamadosRoutes);
 

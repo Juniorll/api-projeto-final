@@ -14,12 +14,12 @@ Node.js 24 · Express 5 · PostgreSQL (Neon) · Prisma 7 · bcryptjs · JSON Web
 
 | Tabela | Campos |
 |---|---|
-| usuarios | id, nome, email (único), senhaHash, perfil, criadoEm |
+| usuarios | id, nome, email (único), senhaHash, perfil (solicitante, tecnico ou admin), criadoEm |
 | categorias | id, nome (único) |
-| chamados | id, titulo, descricao, prioridade, status, categoriaId, criadoEm, criadoPorId |
-| comentarios | id, texto, chamadoId, criadoEm |
+| chamados | id, titulo, descricao, prioridade, status, categoriaId, criadoEm, criadoPorId, tecnicoId |
+| comentarios | id, texto, chamadoId, autorId, criadoEm |
 
-Cada item de `categorias` tem vários `chamados` (1:N por `categoriaId`). Cada chamado tem vários `comentarios` (1:N por `chamadoId`) e pode ter um dono em `usuarios` (`criadoPorId`).
+Cada item de `categorias` tem vários `chamados` (1:N por `categoriaId`). Cada chamado tem vários `comentarios` (1:N por `chamadoId`) quem abriu (`criadoPorId`) e o técnico responsável (`tecnicoId`), os dois em `usuarios`.
 
 ## Rotas
 
@@ -29,16 +29,19 @@ Cada item de `categorias` tem vários `chamados` (1:N por `categoriaId`). Cada c
 | POST | /api/auth/login | não | 200, 400, 401 |
 | GET | /api/auth/me | sim | 200, 401 |
 | GET | /api/categorias | não | 200 |
-| GET | /api/categorias/:id | não | 200, 400, 404 |
+| GET | /api/categorias/:id | sim | 200, 400, 401, 404 |
 | POST | /api/categorias | admin | 201, 400, 401, 403, 409 |
-| GET | /api/chamados?status=&categoriaId=&pagina=&limite= | não | 200 |
-| GET | /api/chamados/:id | não | 200, 400, 404 |
+| GET | /api/chamados?status=&categoriaId=&tecnicoId=&pagina=&limite= | sim | 200, 401 |
+| GET | /api/chamados/:id | sim | 200, 400, 401, 403, 404 |
 | POST | /api/chamados | sim | 201, 400, 401 |
 | PUT | /api/chamados/:id | dono | 200, 400, 401, 403, 404 |
 | DELETE | /api/chamados/:id | dono | 204, 400, 401, 403, 404 |
-| PATCH | /api/chamados/:id/status | sim | 200, 400, 401, 404 |
-| GET | /api/chamados/:id/comentarios | não | 200, 404 |
-| POST | /api/chamados/:id/comentarios | sim | 201, 400, 401, 404, 409 |
+| PATCH | /api/chamados/:id/status | técnico, admin | 200, 400, 401, 403, 404 |
+| PATCH | /api/chamados/:id/assumir | técnico, admin | 200, 401, 403, 404, 409 |
+| GET | /api/chamados/:id/comentarios | sim | 200, 401, 403, 404 |
+| POST | /api/chamados/:id/comentarios | sim | 201, 400, 401, 403, 404, 409 |
+| GET | /api/usuarios | admin | 200, 401, 403 |
+| PATCH | /api/usuarios/:id/perfil | admin | 200, 400, 401, 403, 404, 409 |
 
 Rotas com login exigem o cabeçalho `Authorization: Bearer <token>`, com o token devolvido pelo login.
 
@@ -53,7 +56,7 @@ Exemplo de cadastro (`POST /api/chamados`):
 }
 ```
 
-## Melhorias desta versão (2.0)
+## Melhorias desta versão (3.0)
 
 A versão básica, do encontro 6, continua no ramo [`versao-basica`](https://github.com/Juniorll/api-projeto-final/tree/versao-basica). As letras seguem a página "Ir além" do material.
 
@@ -65,8 +68,9 @@ A versão básica, do encontro 6, continua no ramo [`versao-basica`](https://git
 | E | Perfis | `perfil` no usuário e no token; só `admin` cadastra categoria (403) |
 | F | Contagem | a lista de categorias traz `_count.chamados` |
 | G | Categoria com chamados | `GET /api/categorias/:id` |
+| N | Três perfis | **solicitante** abre chamados e vê só os seus; **técnico** vê todos, assume (`/assumir`), muda o status e comenta; **admin** faz tudo, cadastra categorias e muda o perfil dos usuários (`/api/usuarios`) |
 
-Para tornar alguém administrador, no SQL Editor do Neon: `UPDATE usuarios SET perfil = 'admin' WHERE email = '...';` e faça login de novo.
+Toda conta nova é solicitante. O primeiro administrador é criado no SQL Editor do Neon: `UPDATE usuarios SET perfil = 'admin' WHERE email = '...';` (depois, faça login de novo). A partir daí, o administrador muda o perfil dos outros pela rota `PATCH /api/usuarios/:id/perfil`.
 
 No Render, o `npm start` roda `prisma migrate deploy` antes de ligar o servidor: as migrações novas são aplicadas no banco sozinhas a cada deploy.
 

@@ -1,6 +1,6 @@
 {
   "name": "api-projeto-final",
-  "version": "2.0.0",
+  "version": "3.0.0",
   "description": "> API Help Desk: chamados de suporte organizados por categoria.",
   "main": "src/server.js",
   "scripts": {

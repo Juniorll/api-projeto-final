@@ -24,3 +24,13 @@ export function somenteAdmin(req, res, next) {
   }
   next();
 }
+
+// melhoria N: deixa passar só os perfis informados. Uso: permitir('tecnico', 'admin')
+export function permitir(...perfis) {
+  return (req, res, next) => {
+    if (!perfis.includes(req.usuario?.perfil)) {
+      throw new ErroApi(403, 'Seu perfil não pode fazer isso');
+    }
+    next();
+  };
+}

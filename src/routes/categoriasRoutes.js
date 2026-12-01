@@ -6,7 +6,7 @@ import { autenticar, somenteAdmin } from '../middlewares/autenticar.js';
 const router = Router();
 
 router.get('/', listar);
-router.get('/:id', buscarPorId); // melhoria G
+router.get('/:id', autenticar, buscarPorId); // melhoria G (com login: melhoria N)
 router.post('/', autenticar, somenteAdmin, criar); // melhoria E
 
 export default router;

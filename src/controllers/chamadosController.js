@@ -2,9 +2,15 @@
 import { prisma } from '../lib/prisma.js';
 import { ErroApi } from '../erros.js';
 import { validarChamado, lerId } from '../validacao/chamadoValidacao.js';
+import { ehEquipe, conferirAcesso } from '../permissoes.js';
 
 // traz os dados da categoria junto com cada item
-const incluir = { categoria: true };
+// melhoria N: e também o nome de quem abriu e do técnico responsável (nunca a senha)
+const incluir = {
+  categoria: true,
+  criadoPor: { select: { id: true, nome: true } },
+  tecnico: { select: { id: true, nome: true } },
+};
 
 async function buscarOuFalhar(id) {
   const chamado = await prisma.chamado.findUnique({ where: { id }, include: incluir });
@@ -16,6 +22,7 @@ async function buscarOuFalhar(id) {
 
 // melhoria C: só quem cadastrou altera ou exclui (chamados antigos, sem dono, ficam livres)
 function conferirDono(chamado, usuario) {
+  if (usuario.perfil === 'admin') return; // melhoria N: o administrador pode tudo
   if (chamado.criadoPorId !== null && chamado.criadoPorId !== usuario.id) {
     throw new ErroApi(403, 'Só quem cadastrou pode alterar ou excluir');
   }
@@ -36,6 +43,8 @@ export async function listar(req, res) {
   const where = {};
   if (req.query.status) where.status = req.query.status;
   if (req.query.categoriaId) where.categoriaId = lerId(req.query.categoriaId);
+  if (req.query.tecnicoId) where.tecnicoId = lerId(req.query.tecnicoId);   // melhoria N: "os que eu atendo"
+  if (!ehEquipe(req.usuario)) where.criadoPorId = req.usuario.id;         // melhoria N: solicitante vê só os seus
 
   const consulta = { where, include: incluir, orderBy: { id: 'asc' } };
   if (req.query.pagina || req.query.limite) {
@@ -57,6 +66,7 @@ export async function listar(req, res) {
 // GET /api/chamados/:id
 export async function buscarPorId(req, res) {
   const chamado = await buscarOuFalhar(lerId(req.params.id));
+  conferirAcesso(chamado, req.usuario); // melhoria N
   res.json(chamado);
 }
 
@@ -70,7 +80,7 @@ export async function criar(req, res) {
       titulo: dados.titulo,
       descricao: dados.descricao,
       prioridade: dados.prioridade,
-      status: dados.status,
+      status: ehEquipe(req.usuario) ? dados.status : undefined, // melhoria N: chamado novo de solicitante começa aberto
       categoriaId: dados.categoriaId,
       criadoPorId: req.usuario.id, // melhoria C
     },
@@ -85,6 +95,10 @@ export async function atualizar(req, res) {
   const chamado = await buscarOuFalhar(id);
   conferirDono(chamado, req.usuario); // melhoria C
   const dados = req.body ?? {};
+  // melhoria N: só a equipe (técnico ou admin) muda o status
+  if (!ehEquipe(req.usuario) && dados.status !== undefined && dados.status !== chamado.status) {
+    throw new ErroApi(403, 'Só técnicos e administradores mudam o status');
+  }
   validarChamado(dados, true);
   await conferirCategoria(dados.categoriaId);
   const atualizado = await prisma.chamado.update({
@@ -121,5 +135,23 @@ export async function alterarStatus(req, res) {
     throw new ErroApi(400, 'Dados inválidos', [`status precisa ser: ${STATUS_VALIDOS.join(', ')}`]);
   }
   const atualizado = await prisma.chamado.update({ where: { id }, data: { status }, include: incluir });
+  res.json(atualizado);
+}
+
+// melhoria N · PATCH /api/chamados/:id/assumir: o técnico vira o responsável
+export async function assumir(req, res) {
+  const id = lerId(req.params.id);
+  const chamado = await buscarOuFalhar(id);
+  if (chamado.status === 'fechado') {
+    throw new ErroApi(409, 'Chamado fechado não pode ser assumido');
+  }
+  const atualizado = await prisma.chamado.update({
+    where: { id },
+    data: {
+      tecnicoId: req.usuario.id,
+      status: chamado.status === 'aberto' ? 'em_andamento' : chamado.status,
+    },
+    include: incluir,
+  });
   res.json(atualizado);
 }

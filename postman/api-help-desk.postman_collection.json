@@ -372,9 +372,6 @@
                 "api",
                 "chamados"
               ]
-            },
-            "auth": {
-              "type": "noauth"
             }
           },
           "event": [
@@ -493,9 +490,6 @@
                 "chamados",
                 "{{novoId}}"
               ]
-            },
-            "auth": {
-              "type": "noauth"
             }
           },
           "event": [
@@ -525,9 +519,6 @@
                 "chamados",
                 "999999"
               ]
-            },
-            "auth": {
-              "type": "noauth"
             }
           },
           "event": [
@@ -691,7 +682,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"status\": \"em_andamento\",\n  \"prioridade\": \"alta\"\n}",
+              "raw": "{\n  \"prioridade\": \"alta\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -969,7 +960,7 @@
           ]
         },
         {
-          "name": "Fechar o chamado",
+          "name": "Solicitante não muda o status: 403 (melhoria N)",
           "request": {
             "method": "PATCH",
             "header": [
@@ -1006,42 +997,26 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('status 200', () => pm.response.to.have.status(200));"
+                  "pm.test('status 403', () => pm.response.to.have.status(403));"
                 ]
               }
             }
           ]
         },
         {
-          "name": "Comentar em chamado fechado: 409 (melhoria B)",
+          "name": "Listar usuários como solicitante: 403 (melhoria N)",
           "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
+            "method": "GET",
+            "header": [],
             "url": {
-              "raw": "{{baseUrl}}/api/chamados/{{novoId}}/comentarios",
+              "raw": "{{baseUrl}}/api/usuarios",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "api",
-                "chamados",
-                "{{novoId}}",
-                "comentarios"
+                "usuarios"
               ]
-            },
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"texto\": \"Mais um\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
             }
           },
           "event": [
@@ -1050,7 +1025,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('status 409', () => pm.response.to.have.status(409));"
+                  "pm.test('status 403', () => pm.response.to.have.status(403));"
                 ]
               }
             }
@@ -1085,7 +1060,8 @@
             }
           ]
         }
-      ]
+      ],
+      "description": "Rodada com o usuário criado na pasta 1, que é solicitante. Para testar técnico e administrador: promova uma conta no SQL Editor do Neon (UPDATE usuarios SET perfil = 'admin' WHERE email = ...), entre por ela e use PATCH /api/usuarios/:id/perfil com { \"perfil\": \"tecnico\" } para outra conta."
     }
   ],
   "variable": [
