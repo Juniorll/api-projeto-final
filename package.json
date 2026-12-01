@@ -1,12 +1,13 @@
 {
   "name": "api-projeto-final",
-  "version": "0.4.0",
+  "version": "1.0.0",
   "description": "> API Help Desk: chamados de suporte organizados por categoria.",
-  "main": "index.js",
+  "main": "src/server.js",
   "scripts": {
     "dev": "node --watch --env-file=.env src/server.js",
     "start": "node src/server.js",
-    "seed": "node --env-file=.env prisma/seed.js"
+    "seed": "node --env-file=.env prisma/seed.js",
+    "segredo": "node -e \"console.log(require('crypto').randomBytes(32).toString('hex'))\""
   },
   "repository": {
     "type": "git",
@@ -25,9 +26,15 @@
     "@prisma/client": "^7.10.1",
     "dotenv": "^18.0.10",
     "express": "^5.3.0",
-    "pg": "^8.23.1"
+    "pg": "^8.23.1",
+    "bcryptjs": "^3.0.3",
+    "cors": "^2.8.6",
+    "jsonwebtoken": "^9.0.3"
   },
   "devDependencies": {
     "prisma": "^7.10.1"
+  },
+  "engines": {
+    "node": ">=22"
   }
 }

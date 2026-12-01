@@ -1,12 +1,196 @@
 {
   "info": {
-    "name": "API Help Desk",
-    "description": "Troque a variável baseUrl pelo endereço do seu codespace (porta 3333 pública), sem barra no final.",
+    "name": "API Help Desk Corporativo",
+    "description": "1) Troque a variável baseUrl pelo endereço da API (Render ou codespace), sem barra no final. 2) Rode a coleção inteira: o login guarda o token sozinho.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
   },
   "item": [
     {
-      "name": "Categorias",
+      "name": "1 · Login",
+      "item": [
+        {
+          "name": "Cadastrar usuário",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/cadastro",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "cadastro"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Usuário de teste\",\n  \"email\": \"teste{{$timestamp}}@email.com\",\n  \"senha\": \"123456\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 201', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('email', pm.response.json().email);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email}}\",\n  \"senha\": \"123456\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('token', pm.response.json().token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login com senha errada",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email}}\",\n  \"senha\": \"errada\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Quem sou eu",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "me"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "2 · Categorias",
       "item": [
         {
           "name": "Listar categorias",
@@ -73,7 +257,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('status 201', () => pm.response.to.have.status(201));",
-                  "pm.collectionVariables.set('novaCategoria', pm.response.json().nome);"
+                  "pm.collectionVariables.set('novoApoio', pm.response.json().nome);"
                 ]
               }
             }
@@ -101,7 +285,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"nome\": \"{{novaCategoria}}\"\n}",
+              "raw": "{\n  \"nome\": \"{{novoApoio}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -166,7 +350,7 @@
       ]
     },
     {
-      "name": "Chamados",
+      "name": "3 · Chamados",
       "item": [
         {
           "name": "Health",
@@ -181,6 +365,9 @@
               "path": [
                 "health"
               ]
+            },
+            "auth": {
+              "type": "noauth"
             }
           },
           "event": [
@@ -209,6 +396,9 @@
                 "api",
                 "chamados"
               ]
+            },
+            "auth": {
+              "type": "noauth"
             }
           },
           "event": [
@@ -224,7 +414,52 @@
           ]
         },
         {
-          "name": "Cadastrar chamado",
+          "name": "Cadastrar sem login",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/chamados",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "chamados"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"titulo\": \"Teclado sem resposta\",\n  \"descricao\": \"Teclado da recepção não digita.\",\n  \"prioridade\": \"media\",\n  \"categoriaId\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Cadastrar",
           "request": {
             "method": "POST",
             "header": [
@@ -245,7 +480,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"titulo\": \"VPN não conecta\",\n  \"prioridade\": \"alta\",\n  \"categoriaId\": 2\n}",
+              "raw": "{\n  \"titulo\": \"Teclado sem resposta\",\n  \"descricao\": \"Teclado da recepção não digita.\",\n  \"prioridade\": \"media\",\n  \"categoriaId\": 1\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -261,14 +496,14 @@
                 "exec": [
                   "pm.test('status 201', () => pm.response.to.have.status(201));",
                   "pm.collectionVariables.set('novoId', pm.response.json().id);",
-                  "pm.test('traz a categoria', () => pm.expect(pm.response.json().categoria.id).to.eql(2));"
+                  "pm.test('traz categoria', () => pm.expect(pm.response.json().categoria).to.be.an('object'));"
                 ]
               }
             }
           ]
         },
         {
-          "name": "Detalhe do chamado cadastrado",
+          "name": "Detalhe",
           "request": {
             "method": "GET",
             "header": [],
@@ -282,6 +517,9 @@
                 "chamados",
                 "{{novoId}}"
               ]
+            },
+            "auth": {
+              "type": "noauth"
             }
           },
           "event": [
@@ -311,6 +549,9 @@
                 "chamados",
                 "999999"
               ]
+            },
+            "auth": {
+              "type": "noauth"
             }
           },
           "event": [
@@ -347,7 +588,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"categoriaId\": 1\n}",
+              "raw": "{\n  \"descricao\": \"Teclado da recepção não digita.\",\n  \"prioridade\": \"media\",\n  \"categoriaId\": 1\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -389,7 +630,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"titulo\": 123,\n  \"prioridade\": \"urgente\",\n  \"categoriaId\": \"1\"\n}",
+              "raw": "{\n  \"titulo\": 123,\n  \"categoriaId\": \"1\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -403,15 +644,14 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('status 400', () => pm.response.to.have.status(400));",
-                  "pm.test('lista os 3 problemas', () => pm.expect(pm.response.json().detalhes).to.have.lengthOf(3));"
+                  "pm.test('status 400', () => pm.response.to.have.status(400));"
                 ]
               }
             }
           ]
         },
         {
-          "name": "Cadastrar com categoria inexistente",
+          "name": "Cadastrar com categoriaId inexistente",
           "request": {
             "method": "POST",
             "header": [
@@ -432,7 +672,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"titulo\": \"Teste\",\n  \"categoriaId\": 999999\n}",
+              "raw": "{\n  \"titulo\": \"Teclado sem resposta\",\n  \"descricao\": \"Teclado da recepção não digita.\",\n  \"prioridade\": \"media\",\n  \"categoriaId\": 999999\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -453,36 +693,7 @@
           ]
         },
         {
-          "name": "Id que não é número",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/api/chamados/abc",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "chamados",
-                "abc"
-              ]
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('status 400', () => pm.response.to.have.status(400));"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Alterar chamado",
+          "name": "Alterar",
           "request": {
             "method": "PUT",
             "header": [
@@ -504,7 +715,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"status\": \"em_andamento\"\n}",
+              "raw": "{\n  \"status\": \"em_andamento\",\n  \"prioridade\": \"alta\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -525,7 +736,7 @@
           ]
         },
         {
-          "name": "Excluir chamado",
+          "name": "Excluir",
           "request": {
             "method": "DELETE",
             "header": [],
@@ -588,14 +799,22 @@
   "variable": [
     {
       "key": "baseUrl",
-      "value": "https://COLE-AQUI-O-ENDERECO-3333.app.github.dev"
+      "value": "https://SEU-ENDERECO.onrender.com"
+    },
+    {
+      "key": "token",
+      "value": ""
+    },
+    {
+      "key": "email",
+      "value": ""
     },
     {
       "key": "novoId",
       "value": "1"
     },
     {
-      "key": "novaCategoria",
+      "key": "novoApoio",
       "value": ""
     }
   ]

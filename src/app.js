@@ -1,11 +1,15 @@
 // app.js: monta a aplicação Express (middlewares e rotas).
 import express from 'express';
-import chamadosRoutes from './routes/chamadosRoutes.js';
+import cors from 'cors';
+import authRoutes from './routes/authRoutes.js';
 import categoriasRoutes from './routes/categoriasRoutes.js';
+import chamadosRoutes from './routes/chamadosRoutes.js';
 import { ErroApi } from './erros.js';
 
 const app = express();
 
+// Libera o front-end (outro endereço) para chamar a API
+app.use(cors());
 // Permite receber JSON no corpo das requisições (req.body)
 app.use(express.json());
 
@@ -16,8 +20,11 @@ app.get('/health', (req, res) => {
 app.get('/', (req, res) => {
   res.json({
     nome: 'API Help Desk Corporativo',
-    versao: '0.4.0',
+    versao: '1.0.0',
     rotas: [
+      'POST /api/auth/cadastro',
+      'POST /api/auth/login',
+      'GET /api/auth/me',
       'GET /api/categorias',
       'POST /api/categorias',
       'GET /api/chamados',
@@ -29,6 +36,7 @@ app.get('/', (req, res) => {
   });
 });
 
+app.use('/api/auth', authRoutes);
 app.use('/api/categorias', categoriasRoutes);
 app.use('/api/chamados', chamadosRoutes);
 
