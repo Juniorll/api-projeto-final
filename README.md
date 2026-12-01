@@ -70,7 +70,7 @@ A versão básica, do encontro 6, continua no ramo [`versao-basica`](https://git
 | G | Categoria com chamados | `GET /api/categorias/:id` |
 | N | Três perfis | **solicitante** abre chamados e vê só os seus; **técnico** vê todos, assume (`/assumir`), muda o status e comenta; **admin** faz tudo, cadastra categorias e muda o perfil dos usuários (`/api/usuarios`) |
 
-Toda conta nova é solicitante. O primeiro administrador é criado no SQL Editor do Neon: `UPDATE usuarios SET perfil = 'admin' WHERE email = '...';` (depois, faça login de novo). A partir daí, o administrador muda o perfil dos outros pela rota `PATCH /api/usuarios/:id/perfil`.
+Toda conta nova é solicitante. O primeiro administrador sai pelo próprio aplicativo: no Render, crie a variável `ADMIN_EMAIL` com o seu e-mail. A conta com esse e-mail vira admin ao se cadastrar, ou no próximo login se já existir. A partir daí, o administrador muda o perfil dos outros na página Usuários do front (rota `PATCH /api/usuarios/:id/perfil`).
 
 No Render, o `npm start` roda `prisma migrate deploy` antes de ligar o servidor: as migrações novas são aplicadas no banco sozinhas a cada deploy.
 
@@ -83,7 +83,7 @@ Todo erro responde `{ "erro": "mensagem" }`. Erros de dados (400) trazem também
 
 ```bash
 npm install
-cp .env.example .env        # preencha DATABASE_URL e JWT_SECRET
+cp .env.example .env        # preencha DATABASE_URL, JWT_SECRET e, se quiser, ADMIN_EMAIL
 npx prisma generate
 npx prisma migrate dev
 npm run seed

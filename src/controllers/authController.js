@@ -7,6 +7,13 @@ import { ErroApi } from '../erros.js';
 // dados do usuário que podem sair na resposta (nunca o senhaHash)
 const publico = { id: true, nome: true, email: true, perfil: true, criadoEm: true };
 
+// melhoria N: a conta com o e-mail da variável ADMIN_EMAIL (no .env ou no Render)
+// é sempre administradora. Assim o primeiro admin nasce pelo próprio aplicativo, sem SQL.
+export function ehAdminDoSistema(email) {
+  const admin = process.env.ADMIN_EMAIL?.trim().toLowerCase();
+  return Boolean(admin) && email === admin;
+}
+
 // POST /api/auth/cadastro
 export async function cadastrar(req, res) {
   const { nome, email, senha } = req.body ?? {};
@@ -20,8 +27,14 @@ export async function cadastrar(req, res) {
   // guarda só o "hash" da senha: não dá para voltar à senha original
   const senhaHash = await bcrypt.hash(senha, 10);
   // e-mail repetido: o banco recusa (@unique) e o app.js responde 409
+  const emailLimpo = email.trim().toLowerCase();
   const usuario = await prisma.usuario.create({
-    data: { nome: nome.trim(), email: email.trim().toLowerCase(), senhaHash },
+    data: {
+      nome: nome.trim(),
+      email: emailLimpo,
+      senhaHash,
+      perfil: ehAdminDoSistema(emailLimpo) ? 'admin' : undefined, // melhoria N
+    },
     select: publico,
   });
   res.status(201).json(usuario);
@@ -37,6 +50,11 @@ export async function login(req, res) {
   // mesma mensagem para e-mail ou senha errados: não revela qual dos dois errou
   if (!usuario || !(await bcrypt.compare(senha, usuario.senhaHash))) {
     throw new ErroApi(401, 'E-mail ou senha inválidos');
+  }
+  // melhoria N: conta criada antes da variável existir vira admin no primeiro login
+  if (ehAdminDoSistema(usuario.email) && usuario.perfil !== 'admin') {
+    usuario.perfil = 'admin';
+    await prisma.usuario.update({ where: { id: usuario.id }, data: { perfil: 'admin' } });
   }
   const token = jwt.sign(
     { id: usuario.id, nome: usuario.nome, perfil: usuario.perfil }, // melhoria E: o perfil vai no token

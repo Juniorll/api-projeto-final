@@ -3,6 +3,7 @@ import { prisma } from '../lib/prisma.js';
 import { ErroApi } from '../erros.js';
 import { lerId } from '../validacao/chamadoValidacao.js';
 import { PERFIS } from '../permissoes.js';
+import { ehAdminDoSistema } from './authController.js';
 
 // GET /api/usuarios (só admin)
 export async function listar(req, res) {
@@ -26,6 +27,9 @@ export async function alterarPerfil(req, res) {
   const existe = await prisma.usuario.findUnique({ where: { id } });
   if (!existe) {
     throw new ErroApi(404, 'Usuário não encontrado');
+  }
+  if (ehAdminDoSistema(existe.email) && perfil !== 'admin') {
+    throw new ErroApi(409, 'Esta é a conta do ADMIN_EMAIL: ela é sempre administradora');
   }
   const usuario = await prisma.usuario.update({
     where: { id },
